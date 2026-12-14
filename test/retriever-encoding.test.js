@@ -13,6 +13,7 @@ describe("retriever HTTP encoding", function() {
 	var lithuanianSubtitle = "1\n00:00:01,000 --> 00:00:04,000\nŠiandien ąžuolynėje žaidė šuo, o mūsų vaikai čiuožė ant ledo.\n\n";
 	var mostlyEnglishSubtitle = "1\n00:00:01,000 --> 00:00:03,000\nHello there.\n\n2\n00:00:05,000 --> 00:00:07,000\nWe met at the café near the station.\n\n3\n00:00:08,000 --> 00:00:09,000\nIt’s fine, really. Let us go home now and rest for a while.\n";
 	var longerCroatianSubtitle = "1\n00:00:01,000 --> 00:00:10,000\nČovjek je došao kući. Želio je čuti što se dogodilo u našem gradu. Djevojčica je čitala priču, a dječak je tražio svoju školsku torbu. Na ulici su djeca razgovarala o novom učitelju i jučerašnjoj utakmici.\n\n";
+	var latinZip = fs.readFileSync(path.join(__dirname, "fixtures", "latin1.srt.zip"));
 	var cases = [
 		{
 			name: "preserves UTF-8 without a BOM when text/plain has no charset",
@@ -83,6 +84,20 @@ describe("retriever HTTP encoding", function() {
 			expected: croatianSubtitle
 		},
 		{
+			name: "retrieves an SRT from a ZIP download",
+			contentType: "application/zip",
+			body: latinZip,
+			extension: ".zip",
+			expected: latinSubtitle
+		},
+		{
+			name: "retrieves an SRT from a gzip download",
+			contentType: "application/gzip",
+			body: zlib.gzipSync(iconv.encode(subtitle, "utf8")),
+			extension: ".gz",
+			expected: subtitle
+		},
+		{
 			name: "retains the declared charset when decompressing a gzip subtitle",
 			contentType: "text/plain; charset=windows-1257",
 			body: zlib.gzipSync(iconv.encode(lithuanianSubtitle, "windows-1257")),
@@ -92,7 +107,7 @@ describe("retriever HTTP encoding", function() {
 		{
 			name: "ignores the archive charset for a ZIP entry",
 			contentType: "application/zip; charset=windows-1250",
-			body: fs.readFileSync(path.join(__dirname, "fixtures", "latin1.srt.zip")),
+			body: latinZip,
 			extension: ".zip",
 			expected: latinSubtitle
 		},
@@ -174,6 +189,10 @@ describe("retriever HTTP encoding", function() {
 
 	before(function(done) {
 		server = http.createServer(function(req, res) {
+			if (req.url === "/missing.gz") {
+				res.writeHead(404, { "Content-Type": "text/plain" });
+				return res.end("Not found");
+			}
 			var fixture = cases[parseInt(req.url.slice(1), 10)];
 			if (fixture.redirect && req.url.indexOf("?final") === -1) {
 				res.writeHead(302, { "Location": req.url + "?final", "Content-Type": "text/html; charset=iso-8859-1" });
@@ -188,6 +207,13 @@ describe("retriever HTTP encoding", function() {
 
 	after(function(done) {
 		server.close(done);
+	});
+
+	it("returns an error for a plain-text 404 at a gzip URL", function(done) {
+		retrieve("http://127.0.0.1:" + server.address().port + "/missing.gz", function(err) {
+			assert.instanceOf(err, Error);
+			done();
+		});
 	});
 
 	cases.forEach(function(fixture, index) {
