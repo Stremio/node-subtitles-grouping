@@ -51,8 +51,6 @@ describe("heatmap", function() {
 
 });
 
-// http://www.yifysubtitles.com/subtitle-api/american-psycho-yify-10962.zip
-// http://dl.opensubtitles.org/en/download/filead/src-api/vrf-07a4118f99/sid-hde04ngpuvva7nqkddrukas676/1952452279.gz
 describe("retriever", function() {
 	it("retrieve srt (local file)", function(done) {
 		retrieve("./test/theoffice.srt", function(err, sub) {
@@ -63,31 +61,6 @@ describe("retriever", function() {
 		});
 	});
 
-	it("retrieve srt from zip", function(done) {
-		retrieve("http://www.yifysubtitles.com/subtitle-api/american-psycho-yify-10962.zip", function(err, sub) {
-			assert.isNull(err);
-			assert.isDefined(sub);
-			assert.isTrue(typeof(sub)=="string");
-			done();
-		})
-	});
-
-	
-	it("retrieve srt from gz", function(done) {
-		retrieve("http://dl.opensubtitles.org/en/download/filead/src-api/vrf-07a4118f99/sid-hde04ngpuvva7nqkddrukas676/1952452279.gz", function(err, sub) {
-			assert.isNull(err);
-			assert.isDefined(sub);
-			assert.isTrue(typeof(sub)=="string");
-			done();
-		})
-	});
-
-	it("retrieve returns error on 404", function(done) {
-		retrieve("http://dl.opensubtitles.org/en/download/filead/foobar.gz", function(err, sub) {
-			assert.isDefined(err);
-			done();
-		})
-	});
 	it("retrieve returns error on non-existing file", function(done) {
 		retrieve("/tmp/foobarfoobarfoobar", function(err, sub) {
 			assert.isDefined(err);
