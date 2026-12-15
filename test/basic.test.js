@@ -102,5 +102,13 @@ describe("retriever", function() {
 });
 
 describe("grouping", function() {
-
+	it("rounds ties up and counts shorter tracks in the group average", function() {
+		// In the larger group, the sixth bin ties at 1/2, then drops to 2/5 after two shorter tracks.
+		var subs = ["00111", "10001", "100011", "110011", "10001", "10001", "1000101"].map(function(bits) {
+			return { heatmap: Object.freeze(bits.split("").map(Number)) };
+		});
+		var groups = require("../lib/grouping").group(subs);
+		assert.deepEqual(groups[0], subs.slice(1));
+		assert.deepEqual(groups[1], [subs[0]]);
+	});
 });
